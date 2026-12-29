@@ -10,7 +10,7 @@ from langgraph.graph import StateGraph, START, END
 from langchain_groq import ChatGroq
 
 SLOTS=("09:00-11:00","11:00-13:00","14:00-16:00","16:00-18:00")
-FAQ=json.loads((Path(__file__).parent/"data/faq.json").read_text())
+FAQ=json.loads((Path(__file__).parent/"data/faq.json").read_text(encoding="utf-8"))
 FAQ_DOCS=[Document(page_content=x["answer"], metadata={"id":x["id"],"keywords":x["keywords"]}) for x in FAQ]
 PROMPT="Hello! This is your appliance repair service. We hope you are doing well. May we confirm tomorrow’s appointment? Please press 1 to confirm tomorrow’s visit, 2 to cancel, or 3 to reschedule. Thank you."
 

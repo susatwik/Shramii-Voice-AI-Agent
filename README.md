@@ -21,6 +21,18 @@ python demo.py --db
 
 Configure environment variables privately using .env.example as a guide. Export GROQ_API_KEY to enable optional LangChain structured extraction; without it, the deterministic Hindi/English extractor stays available. Set LANGSMITH_TRACING=true, LANGSMITH_API_KEY and LANGSMITH_PROJECT to trace the actual graph runs. Do not commit secrets.
 
+### Windows (Command Prompt)
+
+With Python 3.12 installed, from the repository folder:
+
+```cmd
+py -3.12 -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn api:app --port 8000
+```
+
+Open http://localhost:8000. The multilingual FAQ and JSONL files are read explicitly as UTF-8, regardless of Windows' default code page. If running an older checkout, use `.venv\Scripts\python.exe -X utf8 -m uvicorn api:app --port 8000` or pull the latest code.
+
 ## Architecture
 
 LangGraph state routes keypad responses to the detail extractor, then a decision agent, then human handoff if needed. A LangChain document retriever answers only authored FAQ/price-list facts. An optional Groq model uses a strict Pydantic schema, while the requested exact time window is validated deterministically. No model can directly commit a booking.

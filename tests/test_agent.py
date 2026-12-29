@@ -36,7 +36,7 @@ def test_training_samples_match_schema():
     import json
     from pathlib import Path
     from agent import Details
-    examples=[json.loads(line) for line in (Path(__file__).parent.parent/"data/training.jsonl").read_text().splitlines()]
+    examples=[json.loads(line) for line in (Path(__file__).parent.parent/"data/training.jsonl").read_text(encoding="utf-8").splitlines()]
     assert len(examples)==10
     for ex in examples:
         expected=Details.model_validate(ex["output"]).model_dump()

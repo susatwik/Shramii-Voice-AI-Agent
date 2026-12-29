@@ -16,7 +16,7 @@ def conn():
 def seed(day=None):
     day=day or date.today()+timedelta(days=1)
     with conn() as c:
-        c.execute((Path(__file__).parent/"schema.sql").read_text())
+        c.execute((Path(__file__).parent/"schema.sql").read_text(encoding="utf-8"))
         with c.cursor() as cur:
             cur.executemany("INSERT INTO customers(id,name) VALUES(%s,%s) ON CONFLICT DO NOTHING",[(f"C{i:02}",f"Mock customer {i}") for i in range(1,15)])
             cur.executemany("INSERT INTO technicians VALUES(%s,%s) ON CONFLICT DO NOTHING",[(f"T{i}",f"Technician {i}") for i in range(1,4)])

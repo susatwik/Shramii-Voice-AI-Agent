@@ -44,6 +44,6 @@ def main():
         row={"visit_id":vid,"source":"groq","latency_ms":latency,"details":details,"decision":result["disposition"],"postgres_and_mongo":persisted}
         rows.append(row);print(json.dumps(row,ensure_ascii=False))
     out=Path("output");out.mkdir(exist_ok=True)
-    (out/"groq_live.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+    (out/"groq_live.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding="utf-8")
 
 if __name__=="__main__":main()

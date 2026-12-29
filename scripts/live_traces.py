@@ -48,7 +48,7 @@ def main():
         # Only mock data. Sharing makes the trace accessible to anyone with the link.
         report[name]={"run_id":str(run_id),"url":client.share_run(run_id),"status":"error" if recorded.error else "success","child_runs":len(recorded.child_runs)}
     out=Path("output");out.mkdir(exist_ok=True)
-    (out/"langsmith_traces.json").write_text(json.dumps(report,indent=2))
+    (out/"langsmith_traces.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,indent=2))
 
 if __name__=="__main__":main()

@@ -45,7 +45,7 @@ with sync_playwright() as p:
     sql=subprocess.check_output([os.sys.executable,"-m","scripts.verify_databases"],text=True)
     terminal("10 / Database verification",sql.splitlines()[0]+"\n\n"+sql.splitlines()[1][:2200])
     page.wait_for_timeout(12_000)
-    terminal("11 / Actual regression and persistence results",Path("output/test_results.txt").read_text()+"\n\n"+sql.splitlines()[0]+"\n\nAll data is synthetic. No real calls or personal details. Voice/device capabilities vary. Applicant narration is not included in this automated capture.")
+    terminal("11 / Actual regression and persistence results",Path("output/test_results.txt").read_text(encoding="utf-8")+"\n\n"+sql.splitlines()[0]+"\n\nAll data is synthetic. No real calls or personal details. Voice/device capabilities vary. Applicant narration is not included in this automated capture.")
     page.wait_for_timeout(14_000)
     video=page.video
     context.close()
