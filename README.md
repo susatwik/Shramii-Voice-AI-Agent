@@ -77,3 +77,11 @@ Two additional cases verify explicit cancellation with waiting-list allocation a
 GitHub Actions starts disposable PostgreSQL and MongoDB containers, runs the full test suite, executes Chromium against the database-backed dashboard, and verifies persisted data. Local graph-only tests skip the three database-only tests unless RUN_DB_TESTS=1. Do not run those tests against any database containing real data: the fixtures truncate the mock tables.
 
 To enable real provider verification, add fresh `GROQ_API_KEY` and `LANGSMITH_API_KEY` as GitHub Actions repository secrets. The workflow omits live verification when absent rather than reporting fabricated success. With LangSmith configured, `python -m scripts.live_traces` uploads and verifies a successful graph run plus a deliberately failed synthetic validation trace. It creates shareable links containing mock data only; never use real customer details in this script. The live Groq check exercises two authenticated confirmations in English and Hindi and verifies the resulting PostgreSQL and MongoDB records. The deterministic regression and browser checks use no provider credentials. Record a new walkthrough only by manually dispatching the workflow with the `record_video` input enabled.
+
+### LangSmith workspace configuration
+
+If the provider returns HTTP 403, check the API key's workspace read/write access and whether the workspace is in the correct region. Set repository Actions variables `LANGSMITH_WORKSPACE_ID` (workspace UUID) and `LANGSMITH_ENDPOINT` (region-specific API URL), or export these locally. The trace script checks workspace access before a model call, and retries only when an uploaded trace is not yet visible.
+
+### Authenticated verification evidence
+
+[CI run 52537138292](https://github.com/susatwik/Shramii-Voice-AI-Agent/actions/runs/52537138292) passed all 19 tests, container startup, the desktop/mobile browser smoke test, the ten-call database verification, and two authenticated Groq confirmations (English 630 ms, Hindi 426 ms). Both confirmations persisted in PostgreSQL and MongoDB. The run overall failed because LangSmith API returned HTTP 403 for trace upload/read. No trace links are claimed; correct workspace credentials/region are needed. No new video was recorded.
