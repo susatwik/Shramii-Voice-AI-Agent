@@ -84,4 +84,13 @@ If the provider returns HTTP 403, check the API key's workspace read/write acces
 
 ### Authenticated verification evidence
 
-[CI run 52537138292](https://github.com/susatwik/Shramii-Voice-AI-Agent/actions/runs/52537138292) passed all 19 tests, container startup, the desktop/mobile browser smoke test, the ten-call database verification, and two authenticated Groq confirmations (English 630 ms, Hindi 426 ms). Both confirmations persisted in PostgreSQL and MongoDB. The run overall failed because LangSmith API returned HTTP 403 for trace upload/read. No trace links are claimed; correct workspace credentials/region are needed. No new video was recorded.
+[CI run 52538951365](https://github.com/susatwik/Shramii-Voice-AI-Agent/actions/runs/52538951365) completed successfully on code commit `4a26ef0`. All 19 tests passed (zero failures/skips), container startup and desktop/mobile browser checks passed, and the ten-call batch verified 10 PostgreSQL call responses, 10 MongoDB transcripts, eight handoffs, two dispatchable visits, one waitlist allocation and zero double-booked slots.
+
+Two authenticated Groq confirmations persisted in both databases: English 295 ms and Hindi 187 ms. The earlier HTTP 403 was resolved by using a personal access token and the AWS US region endpoint (`https://aws.api.smith.langchain.com`); the key lives only in an encrypted repository secret.
+
+| LangSmith trace | Verified outcome |
+|---|---|
+| [Successful confirmation](https://aws.smith.langchain.com/public/eef9115f-538f-4ff9-969f-54ed3037115b/r) | Validated model extraction and confirmed appointment |
+| [Failed validation](https://aws.smith.langchain.com/public/597bee35-737b-4e83-9977-9e1892fcd8aa/r) | Deliberate ambiguous-time failure; human review, no dispatch |
+
+Both traces were read back through the authenticated SDK, include the graph child run and were shared through LangSmith. They contain synthetic data only. Download the **Shramii-verification** artifact from the CI run for the regression, database and browser evidence as well as the trace JSON. No new video was recorded during the final verification.
