@@ -1,16 +1,22 @@
 """Simulated telephone keypad and text input: no real calls or personal information."""
 import argparse,json
 from agent import GRAPH
-SCENARIOS=[
-("V01","7","",False),("V02","","",True),("V03","1","Actually, I will not be home",False),
-("V04","1","Come sometime after lunch, maybe",False),
-("V05","3","Problem: washing machine not spinning; Landmark: City Hall; 11:00-13:00",False),
-("V06","1","There is a burning smell from the appliance",False),
-("V07","1","How much will the repair cost?",False),
-("V08","1","Do not call me again",False),
-("V09","2","",False),
-("V10","1","Problem: fridge not cooling; Landmark: school; 11:00-13:00",False),
-]
+from pathlib import Path
+from agent import SLOTS
+CASE_SPECS=json.loads((Path(__file__).parent/"data/scenarios.json").read_text(encoding="utf-8"))
+SCENARIOS=[(row["visit_id"],row["key"],row["text"],row["no_answer"]) for row in CASE_SPECS]
+
+def evaluate_cases():
+    """Read-only deterministic review on the original ten-visit fixture, no model calls."""
+    rows=[]
+    for case in CASE_SPECS:
+        input_data={k:case[k] for k in ("visit_id","key","text","no_answer")}
+        current=SLOTS[(int(case["visit_id"][1:])-1)%4]
+        r=GRAPH.invoke({**input_data,"current_slot":current,"available_slots":["14:00-16:00","16:00-18:00"],"local_only":True})
+        passed=r["disposition"]==case["expected_disposition"] and r["customer_response"]["code"]==case["expected_code"]
+        rows.append({**case,"passed":passed,"result":{k:r.get(k) for k in ("call_response","details","disposition","human","reason","customer_response","rag","model_source")}})
+    return {"passed":sum(row["passed"] for row in rows),"total":len(rows),"cases":rows,"mode":"isolated_graph"}
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--db",action="store_true",help="Use actual PostgreSQL and MongoDB instead of graph-only mode")

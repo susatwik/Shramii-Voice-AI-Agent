@@ -62,3 +62,21 @@ def test_unique_constraint_rejects_same_technician_slot(seeded):
     from psycopg.errors import UniqueViolation
     with pytest.raises(UniqueViolation):
         with conn() as c:c.execute("UPDATE schedule SET technician_id='T1',slot='09:00-11:00' WHERE visit_id='V02'")
+
+
+def test_localized_invalid_then_confirm_audit(seeded):
+    from storage import run_call,dashboard_snapshot,MONGO
+    from pymongo import MongoClient
+    bad=run_call("V01","#","","invalid-te",response_language="te")
+    assert bad["customer_response"]["code"]=="invalid_key" and bad["human"]
+    txt="సమస్య: ఫ్రిజ్ పనిచేయడం లేదు; ల్యాండ్‌మార్క్: స్కూల్; 09:00-11:00"
+    good=run_call("V01","1",txt,"confirmed-te",response_language="te")
+    assert good["disposition"]=="confirmed" and good["details"]["language"]=="te"
+    assert run_call("V01","1",txt,"confirmed-te",response_language="te")["replay"]
+    with pytest.raises(ValueError,match="conflicts"):
+        run_call("V01","1",txt,"confirmed-te",response_language="hi")
+    state=dashboard_snapshot()
+    assert len(state["calls"])==2 and sum(bool(v["dispatchable"]) for v in state["visits"])==1
+    with MongoClient(MONGO) as m:
+        docs=list(m.repair.transcripts.find({}))
+        assert len(docs)==2 and all(d["customer_response"]["language"]=="te" for d in docs)

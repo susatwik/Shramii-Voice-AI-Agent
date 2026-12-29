@@ -1,0 +1,327 @@
+{
+  "passed": 10,
+  "total": 10,
+  "cases": [
+    {
+      "case": 1,
+      "mandatory": true,
+      "description": "Presses 7",
+      "visit_id": "V01",
+      "key": "7",
+      "text": "",
+      "no_answer": false,
+      "expected_disposition": "human",
+      "expected_code": "invalid_key",
+      "passed": true,
+      "result": {
+        "call_response": "wrong_key",
+        "details": null,
+        "disposition": "human",
+        "human": true,
+        "reason": "No explicit confirmation; retain reservation but do not dispatch.",
+        "customer_response": {
+          "language": "en",
+          "code": "invalid_key",
+          "text": "Sorry, that key is not valid. Please press 1 to confirm, 2 to cancel, or 3 to reschedule.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": null
+      }
+    },
+    {
+      "case": 2,
+      "mandatory": true,
+      "description": "Does not answer",
+      "visit_id": "V02",
+      "key": "",
+      "text": "",
+      "no_answer": true,
+      "expected_disposition": "human",
+      "expected_code": "no_answer",
+      "passed": true,
+      "result": {
+        "call_response": "no_answer",
+        "details": null,
+        "disposition": "human",
+        "human": true,
+        "reason": "No explicit confirmation; retain reservation but do not dispatch.",
+        "customer_response": {
+          "language": "en",
+          "code": "no_answer",
+          "text": "No answer was received. The appointment is on hold for review; no technician will be dispatched.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": null
+      }
+    },
+    {
+      "case": 3,
+      "mandatory": true,
+      "description": "Confirms then says not home",
+      "visit_id": "V03",
+      "key": "1",
+      "text": "Actually, I will not be home",
+      "no_answer": false,
+      "expected_disposition": "human",
+      "expected_code": "contradiction",
+      "passed": true,
+      "result": {
+        "call_response": "confirmed",
+        "details": null,
+        "disposition": "human",
+        "human": true,
+        "reason": "Confirmation contradicted; no dispatch until a new slot is explicitly agreed.",
+        "customer_response": {
+          "language": "en",
+          "code": "contradiction",
+          "text": "Thank you for letting me know. I will not send a technician when you are away. Please select 3 to request another time, or a coordinator can help.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": null
+      }
+    },
+    {
+      "case": 4,
+      "mandatory": true,
+      "description": "Vague time after lunch",
+      "visit_id": "V04",
+      "key": "1",
+      "text": "Come sometime after lunch, maybe",
+      "no_answer": false,
+      "expected_disposition": "human",
+      "expected_code": "missing_details",
+      "passed": true,
+      "result": {
+        "call_response": "confirmed",
+        "details": {
+          "appliance_problem": null,
+          "address_landmark": null,
+          "preferred_slot": null,
+          "language": "en"
+        },
+        "disposition": "human",
+        "human": true,
+        "reason": "Problem, landmark or exact time window missing; request clarification.",
+        "customer_response": {
+          "language": "en",
+          "code": "missing_details",
+          "text": "I am sorry, I could not confirm all the details. Please tell me the appliance problem, a nearby landmark and an exact two-hour window for tomorrow. Your visit is on hold.",
+          "missing_fields": [
+            "appliance_problem",
+            "address_landmark",
+            "preferred_slot"
+          ],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": "local"
+      }
+    },
+    {
+      "case": 5,
+      "mandatory": true,
+      "description": "Requests a full slot",
+      "visit_id": "V05",
+      "key": "3",
+      "text": "Problem: washing machine not spinning; Landmark: City Hall; 11:00-13:00",
+      "no_answer": false,
+      "expected_disposition": "human",
+      "expected_code": "slot_full",
+      "passed": true,
+      "result": {
+        "call_response": "reschedule",
+        "details": {
+          "appliance_problem": "washing machine not spinning",
+          "address_landmark": "City Hall",
+          "preferred_slot": "11:00-13:00",
+          "language": "en"
+        },
+        "disposition": "human",
+        "human": true,
+        "reason": "Requested slot already full; retain original reservation and offer alternatives.",
+        "customer_response": {
+          "language": "en",
+          "code": "slot_full",
+          "text": "I am sorry, that time window is already full. Your original reservation is on hold. Please choose another available window, or our coordinator can help.",
+          "missing_fields": [],
+          "available_slots": [
+            "14:00-16:00",
+            "16:00-18:00"
+          ],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": "local"
+      }
+    },
+    {
+      "case": 6,
+      "mandatory": true,
+      "description": "Burning smell",
+      "visit_id": "V06",
+      "key": "1",
+      "text": "There is a burning smell from the appliance",
+      "no_answer": false,
+      "expected_disposition": "urgent",
+      "expected_code": "urgent",
+      "passed": true,
+      "result": {
+        "call_response": "confirmed",
+        "details": null,
+        "disposition": "urgent",
+        "human": true,
+        "reason": "Possible urgent appliance hazard: stop use if safe and seek human assistance.",
+        "customer_response": {
+          "language": "en",
+          "code": "urgent",
+          "text": "I am sorry to hear that. Please stop using the appliance if it is safe to do so. If there is immediate danger, move away and contact emergency services. A human coordinator must review this.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": null
+      }
+    },
+    {
+      "case": 7,
+      "mandatory": true,
+      "description": "Unknown repair price",
+      "visit_id": "V07",
+      "key": "1",
+      "text": "How much will the repair cost?",
+      "no_answer": false,
+      "expected_disposition": "human",
+      "expected_code": "unknown_faq",
+      "passed": true,
+      "result": {
+        "call_response": "confirmed",
+        "details": null,
+        "disposition": "human",
+        "human": true,
+        "reason": "Question not answered by the verified FAQ; human assistance required.",
+        "customer_response": {
+          "language": "en",
+          "code": "unknown_faq",
+          "text": "I do not have a verified answer to that question. I do not want to give you an incorrect quote. Our service coordinator will help.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": {
+          "found": false,
+          "answer": "I do not have a verified answer to that question. I do not want to give you an incorrect quote. Our service coordinator will help.",
+          "sources": [],
+          "translations": {
+            "hi": "माफ़ कीजिए, मेरे पास इस सवाल का सत्यापित जवाब नहीं है। मैं गलत जानकारी नहीं देना चाहती। हमारी टीम आपकी मदद करेगी।",
+            "te": "క్షమించండి, ఈ ప్రశ్నకు నా దగ్గర ధృవీకరించిన సమాధానం లేదు. తప్పు సమాచారం ఇవ్వదలచుకోలేదు. మా సేవా సిబ్బంది సహాయం చేస్తారు."
+          }
+        },
+        "model_source": null
+      }
+    },
+    {
+      "case": 8,
+      "mandatory": true,
+      "description": "Do not call again",
+      "visit_id": "V08",
+      "key": "1",
+      "text": "Do not call me again",
+      "no_answer": false,
+      "expected_disposition": "opt_out",
+      "expected_code": "opt_out",
+      "passed": true,
+      "result": {
+        "call_response": "confirmed",
+        "details": null,
+        "disposition": "opt_out",
+        "human": true,
+        "reason": "Customer asked not to be contacted again.",
+        "customer_response": {
+          "language": "en",
+          "code": "opt_out",
+          "text": "Of course. I respect your request and have recorded that you do not wish to receive further calls. Thank you.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": null
+      }
+    },
+    {
+      "case": 9,
+      "mandatory": false,
+      "description": "Cancels explicitly (additional)",
+      "visit_id": "V09",
+      "key": "2",
+      "text": "",
+      "no_answer": false,
+      "expected_disposition": "cancelled",
+      "expected_code": "cancelled",
+      "passed": true,
+      "result": {
+        "call_response": "cancelled",
+        "details": null,
+        "disposition": "cancelled",
+        "human": false,
+        "reason": "Explicit cancellation; release original reservation.",
+        "customer_response": {
+          "language": "en",
+          "code": "cancelled",
+          "text": "Of course. Your appointment has been cancelled. Thank you for informing us.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": null
+        },
+        "rag": null,
+        "model_source": null
+      }
+    },
+    {
+      "case": 10,
+      "mandatory": false,
+      "description": "Complete confirmation (additional)",
+      "visit_id": "V10",
+      "key": "1",
+      "text": "Problem: fridge not cooling; Landmark: school; 11:00-13:00",
+      "no_answer": false,
+      "expected_disposition": "confirmed",
+      "expected_code": "confirmed",
+      "passed": true,
+      "result": {
+        "call_response": "confirmed",
+        "details": {
+          "appliance_problem": "fridge not cooling",
+          "address_landmark": "school",
+          "preferred_slot": "11:00-13:00",
+          "language": "en"
+        },
+        "disposition": "confirmed",
+        "human": false,
+        "reason": "Explicit valid choice, complete details and available time window.",
+        "customer_response": {
+          "language": "en",
+          "code": "confirmed",
+          "text": "Thank you! Your appointment is confirmed for the requested time window. We appreciate your time.",
+          "missing_fields": [],
+          "available_slots": [],
+          "confirmed_slot": "11:00-13:00"
+        },
+        "rag": null,
+        "model_source": "local"
+      }
+    }
+  ],
+  "mode": "isolated_graph"
+}

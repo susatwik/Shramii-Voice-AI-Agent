@@ -5,8 +5,11 @@ flowchart TD
   C --> E[FAQ retrieval or strict structured extraction]
   E --> D
   D -->|Urgent, ambiguous, full, unknown, opt-out| F[Human handoff; do not dispatch]
-  D -->|Confirmed/cancelled/rescheduled| G[PostgreSQL booking transaction]
+  G[PostgreSQL booking transaction]
   G -->|Released slot| H[Pre-consented priority waitlist]
   G --> I[Transactional outbox]
-  F --> G
+  F --> R[Localized response with reason and next step]
+  D -->|Valid decision| R
+  R -->|Invalid key: a new attempt, up to three| A
+  R --> G
   I --> J[MongoDB transcript and decision log]

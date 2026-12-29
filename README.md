@@ -1,6 +1,6 @@
 # Shramii — Voice AI Agent (assessment prototype)
 
-A text simulation of the appliance repair confirmation workflow. No real calls or customer data.
+A browser-based voice and text simulation of the appliance repair confirmation workflow. No real calls or customer data.
 
 ## Setup
 
@@ -19,7 +19,7 @@ docker compose up -d --wait
 python demo.py --db
 ```
 
-Configure environment variables privately using .env.example as a guide. Export GROQ_API_KEY to enable optional LangChain structured extraction; without it, the deterministic Hindi/English extractor stays available. Set LANGSMITH_TRACING=true, LANGSMITH_API_KEY and LANGSMITH_PROJECT to trace the actual graph runs. Do not commit secrets.
+Configure environment variables privately using .env.example as a guide. Export GROQ_API_KEY to enable optional LangChain structured extraction; without it, the deterministic English/Hindi/Telugu extractor stays available. Set LANGSMITH_TRACING=true, LANGSMITH_API_KEY and LANGSMITH_PROJECT to trace the actual graph runs. Do not commit secrets.
 
 ### Windows (Command Prompt)
 
@@ -63,13 +63,19 @@ db.getSiblingDB("repair").transcripts.find(
 
 ## Free voice dashboard
 
-Run `python -m uvicorn api:app --host 127.0.0.1 --port 8000` for the graph-only preview. Open http://127.0.0.1:8000. For a durable database-backed session, start Docker Compose then set `SHRAMII_MODE=database` before running the same command. The dashboard supports an interactive simulated call, keypad (1, 2, 3, invalid key, no answer), English/Hindi polite prompts via browser speech synthesis, editable voice transcription where supported, an automated ten-call batch, technician schedule, waiting-list allocation, and human handoff. No real phone calls are made. Physical microphones, installed speech voices and network-based browser speech recognition vary by device; typing always works.
+Run `python -m uvicorn api:app --host 127.0.0.1 --port 8000` for the graph-only preview. Open http://127.0.0.1:8000. For a durable database-backed session, start Docker Compose then set `SHRAMII_MODE=database` before running the same command. The dashboard has a complete 12-key dial pad (0–9, * and #). Select a mock customer and start a simulated call. Keys 1 and 3 collect editable typed or spoken details; key 2 records a cancellation immediately. Every invalid key is recorded immediately, keeps the reservation non-dispatchable, and asks for a valid key. After three invalid attempts, the call ends in a human-review state. The separate No answer button records a missed call; it is not an invalid key. A corrected reply uses a new request ID; failed network requests are retried with the original payload and ID.
+
+**English, Hindi and Telugu:** the language selector controls both the customer-facing response and speech recognition. The backend returns structured `customer_response` JSON (language, reason code, exact reply, missing fields, available alternatives, confirmed slot) alongside the original exact extraction and audit decision. The latest JSON is immediately visible and copyable. All 57 curated phrases live in [data/responses.json](data/responses.json) (19 per language); all five authored FAQ answers have Hindi and Telugu translations. The original ten required English/Hindi training samples remain in [data/training.jsonl](data/training.jsonl); five additional Telugu samples are in [data/training_telugu.jsonl](data/training_telugu.jsonl).
+
+**Free female voice playback:** the browser uses only explicitly labelled female voices or recognized female voice names. It never switches to a male or unknown system default. On Windows try Microsoft Edge and select an available recognized voice such as Neerja or Zira (English), Swara or Kalpana (Hindi), or Shruti (Telugu). Voice availability depends on the voices exposed by the browser; Windows Settings → Time & language → Speech can help manage installed voices. If no supported voice appears, prompts remain readable and Replay last prompt is available once a compatible voice is installed. Audio quality and physical microphone behavior require testing on the actual laptop. No paid TTS provider or real phone number is required.
+
+**Run assignment checks** executes the ten original fixture cases without mutating any appointments or calling a paid model. Expand each case to inspect the actual output and expected disposition. The separate **Run 10 mock calls** action applies the cases to the live demo state, skipping visits already processed; restart the graph-only server to start fresh. No real calls are made.
 
 On a fresh database, the standard ten-call scenario produces eight handoffs, two dispatchable visits (one waitlist allocation), ten call records and ten MongoDB documents, with no duplicate technician slots. The verification script is `python -m scripts.verify_databases` after the batch.
 
 ## Assignment case results
 
-The [initial full CI run](https://github.com/susatwik/Shramii-Voice-AI-Agent/actions/runs/52533647569) passed all 17 tests, including the real database and desktop/mobile browser checks. The case results below come from the tested synthetic batch.
+The [initial full CI run](https://github.com/susatwik/Shramii-Voice-AI-Agent/actions/runs/52533647569) passed all 17 tests, including the real database and desktop/mobile browser checks. The case results below come from the tested synthetic batch; [complete current graph results](docs/test_case_results.json) contain the actual JSON replies for every case. The dashboard's isolated suite executes these checks again on demand.
 
 | Case | Observed disposition | Reason |
 |---|---|---|
@@ -82,13 +88,13 @@ The [initial full CI run](https://github.com/susatwik/Shramii-Voice-AI-Agent/act
 | Unknown repair price | Human | No grounded FAQ answer |
 | Do not call again | Opt-out | Record preference; prevent further calls |
 
-Two additional cases verify explicit cancellation with waiting-list allocation and valid confirmation. The [10 JSONL examples](data/training.jsonl) are checked against the structured extraction schema. Real phone calls and physical microphone functionality are not required by the assignment and have not been tested.
+Two additional cases verify explicit cancellation with waiting-list allocation and valid confirmation. The [10 JSONL examples](data/training.jsonl) are checked against the structured extraction schema. The assignment accepts a simulation. Real phone calls and physical microphone functionality have not been tested.
 
 ## CI and LangSmith
 
 GitHub Actions starts disposable PostgreSQL and MongoDB containers, runs the full test suite, executes Chromium against the database-backed dashboard, and verifies persisted data. Local graph-only tests skip the three database-only tests unless RUN_DB_TESTS=1. Do not run those tests against any database containing real data: the fixtures truncate the mock tables.
 
-To enable real provider verification, add fresh `GROQ_API_KEY` and `LANGSMITH_API_KEY` as GitHub Actions repository secrets. The workflow omits live verification when absent rather than reporting fabricated success. With LangSmith configured, `python -m scripts.live_traces` uploads and verifies a successful graph run plus a deliberately failed synthetic validation trace. It creates shareable links containing mock data only; never use real customer details in this script. The live Groq check exercises two authenticated confirmations in English and Hindi and verifies the resulting PostgreSQL and MongoDB records. The deterministic regression and browser checks use no provider credentials. Record a new walkthrough only by manually dispatching the workflow with the `record_video` input enabled.
+To enable real provider verification, add fresh `GROQ_API_KEY` and `LANGSMITH_API_KEY` as GitHub Actions repository secrets. To avoid unnecessary provider usage, the workflow runs authenticated checks only when manually dispatched with `verify_live` enabled; missing credentials are explicitly skipped. The standard push CI still exercises both real databases and the browser. With LangSmith configured, `python -m scripts.live_traces` uploads and verifies a successful graph run plus a deliberately failed synthetic validation trace. It creates shareable links containing mock data only; never use real customer details in this script. The live Groq check exercises two authenticated confirmations in English and Hindi and verifies the resulting PostgreSQL and MongoDB records. The deterministic regression and browser checks use no provider credentials. Record a new walkthrough only by manually dispatching the workflow with the `record_video` input enabled.
 
 ### LangSmith workspace configuration
 

@@ -75,3 +75,54 @@ def test_provider_cannot_override_exact_slot(monkeypatch):
     result=run("1","Problem: fridge not cooling; Landmark: school; 09:00-11:00")
     assert result["disposition"]=="confirmed" and result["model_source"]=="groq"
     assert result["details"]["preferred_slot"]=="09:00-11:00"
+
+
+@pytest.mark.parametrize("key",list("0456789*#"))
+def test_all_other_dial_keys_are_recordable_but_not_dispatchable(key):
+    result=run(key)
+    assert result["call_response"]=="wrong_key"
+    assert result["disposition"]=="human" and result["human"]
+    assert result["customer_response"]["code"]=="invalid_key"
+    assert "Please press 1" in result["customer_response"]["text"]
+
+
+@pytest.mark.parametrize("text,expected,code",[
+    ("నేను రేపు ఇంట్లో ఉండను","human","contradiction"),
+    ("మధ్యాహ్నం ఎప్పుడైనా రండి","human","missing_details"),
+    ("సమస్య: ఫ్రిజ్ పనిచేయదు; ల్యాండ్‌మార్క్: స్కూల్; 11:00-13:00","human","slot_full"),
+    ("పరికరం నుంచి కాలిన వాసన వస్తోంది","urgent","urgent"),
+    ("మరమ్మతు ఖర్చు ఎంత?","human","unknown_faq"),
+    ("దయచేసి మళ్లీ కాల్ చేయవద్దు","opt_out","opt_out"),
+    ("సమస్య: ఫ్రిజ్ చల్లబడటం లేదు; ల్యాండ్‌మార్క్: స్కూల్; ఉదయం 9 నుంచి 11 వరకు","confirmed","confirmed"),
+    ("సమస్య: ఏసీ చల్లబడటం లేదు; ల్యాండ్‌మార్క్: స్కూల్; సాయంత్రం నాలుగు నుంచి ఆరు","rescheduled","rescheduled"),
+])
+def test_telugu_replies(text,expected,code):
+    result=run("1",text,response_language="te")
+    assert result["disposition"]==expected
+    assert result["customer_response"]["code"]==code and result["customer_response"]["language"]=="te"
+    assert result["customer_response"]["text"]
+    if expected in ("confirmed","rescheduled"):
+        assert result["details"]["language"]=="te" and result["customer_response"]["confirmed_slot"]
+
+
+def test_telugu_training_examples_and_grounded_faq():
+    import json
+    from pathlib import Path
+    samples=(Path(__file__).parent.parent/"data/training_telugu.jsonl").read_text(encoding="utf-8").splitlines()
+    for row in map(json.loads,samples):
+        assert local_details(row["input"]).model_dump()==row["output"]
+    result=run("1","తనిఖీ రుసుము ఎంత?",response_language="te")
+    assert result["human"] and result["rag"]["sources"]==["F02"]
+    assert "199" in result["customer_response"]["text"]
+    assert result["customer_response"]["code"]=="known_faq"
+
+
+def test_multiple_or_wrong_day_slots_do_not_authorize_dispatch():
+    for time in ["09:00-11:00 or 16:00-18:00","next week 09:00-11:00","09:00-11:00 రోజు ఎల్లుండి"]:
+        result=run("1","Problem: fridge not cooling; Landmark: school; "+time)
+        assert result["human"] and result["details"]["preferred_slot"] is None
+
+
+def test_urgent_and_opt_out_both_preserved():
+    result=run("2","There is smoke. Do not call me again.")
+    assert result["disposition"]=="urgent" and result["do_not_call"]

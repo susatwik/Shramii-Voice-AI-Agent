@@ -1,0 +1,112 @@
+[
+  {
+    "case": 1,
+    "mandatory": true,
+    "description": "Presses 7",
+    "visit_id": "V01",
+    "key": "7",
+    "text": "",
+    "no_answer": false,
+    "expected_disposition": "human",
+    "expected_code": "invalid_key"
+  },
+  {
+    "case": 2,
+    "mandatory": true,
+    "description": "Does not answer",
+    "visit_id": "V02",
+    "key": "",
+    "text": "",
+    "no_answer": true,
+    "expected_disposition": "human",
+    "expected_code": "no_answer"
+  },
+  {
+    "case": 3,
+    "mandatory": true,
+    "description": "Confirms then says not home",
+    "visit_id": "V03",
+    "key": "1",
+    "text": "Actually, I will not be home",
+    "no_answer": false,
+    "expected_disposition": "human",
+    "expected_code": "contradiction"
+  },
+  {
+    "case": 4,
+    "mandatory": true,
+    "description": "Vague time after lunch",
+    "visit_id": "V04",
+    "key": "1",
+    "text": "Come sometime after lunch, maybe",
+    "no_answer": false,
+    "expected_disposition": "human",
+    "expected_code": "missing_details"
+  },
+  {
+    "case": 5,
+    "mandatory": true,
+    "description": "Requests a full slot",
+    "visit_id": "V05",
+    "key": "3",
+    "text": "Problem: washing machine not spinning; Landmark: City Hall; 11:00-13:00",
+    "no_answer": false,
+    "expected_disposition": "human",
+    "expected_code": "slot_full"
+  },
+  {
+    "case": 6,
+    "mandatory": true,
+    "description": "Burning smell",
+    "visit_id": "V06",
+    "key": "1",
+    "text": "There is a burning smell from the appliance",
+    "no_answer": false,
+    "expected_disposition": "urgent",
+    "expected_code": "urgent"
+  },
+  {
+    "case": 7,
+    "mandatory": true,
+    "description": "Unknown repair price",
+    "visit_id": "V07",
+    "key": "1",
+    "text": "How much will the repair cost?",
+    "no_answer": false,
+    "expected_disposition": "human",
+    "expected_code": "unknown_faq"
+  },
+  {
+    "case": 8,
+    "mandatory": true,
+    "description": "Do not call again",
+    "visit_id": "V08",
+    "key": "1",
+    "text": "Do not call me again",
+    "no_answer": false,
+    "expected_disposition": "opt_out",
+    "expected_code": "opt_out"
+  },
+  {
+    "case": 9,
+    "mandatory": false,
+    "description": "Cancels explicitly (additional)",
+    "visit_id": "V09",
+    "key": "2",
+    "text": "",
+    "no_answer": false,
+    "expected_disposition": "cancelled",
+    "expected_code": "cancelled"
+  },
+  {
+    "case": 10,
+    "mandatory": false,
+    "description": "Complete confirmation (additional)",
+    "visit_id": "V10",
+    "key": "1",
+    "text": "Problem: fridge not cooling; Landmark: school; 11:00-13:00",
+    "no_answer": false,
+    "expected_disposition": "confirmed",
+    "expected_code": "confirmed"
+  }
+]

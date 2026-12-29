@@ -1,7 +1,98 @@
 [
-  {"id":"F01","question":"What services do you offer?","keywords":["services","service","repair appliances","सेवा","सर्विस"],"answer":"Our mock service handles refrigerators, washing machines and air conditioners."},
-  {"id":"F02","question":"What is the visit or inspection charge?","keywords":["visit charge","inspection charge","visit fee","inspection fee","visiting fee","जांच शुल्क","विजिट चार्ज"],"answer":"The mock inspection visit charge is INR 199. Parts and repair labour are not included."},
-  {"id":"F03","question":"How long are appointment windows?","keywords":["appointment window","slot duration","time window","समय स्लॉट"],"answer":"The mock service uses two-hour appointment windows: 09–11, 11–13, 14–16 and 16–18."},
-  {"id":"F04","question":"How can I reschedule?","keywords":["how to reschedule","how can i reschedule","change appointment","समय बदल"],"answer":"Choose 3 and provide a preferred available time window. The agent will check availability."},
-  {"id":"F05","question":"What if I need a part replaced?","keywords":["replacement part","spare part","parts replacement","पार्ट"],"answer":"A technician inspects the appliance first. Replacement parts require a separate quotation."}
+  {
+    "id": "F01",
+    "question": "What services do you offer?",
+    "keywords": [
+      "services",
+      "repair appliances",
+      "సేవలు",
+      "ఏ పరికరాలు",
+      "మరమ్మతు సేవ",
+      "what service",
+      "which service",
+      "कौन सी सेवा",
+      "कौन सी सर्विस"
+    ],
+    "answer": "Our mock service handles refrigerators, washing machines and air conditioners.",
+    "translations": {
+      "hi": "हमारी नमूना सेवा फ्रिज, वॉशिंग मशीन और एसी की मरम्मत करती है।",
+      "te": "మా నమూనా సేవ ఫ్రిజ్‌లు, వాషింగ్ మెషీన్లు, ఏసీల మరమ్మతులను అందిస్తుంది।"
+    }
+  },
+  {
+    "id": "F02",
+    "question": "What is the visit or inspection charge?",
+    "keywords": [
+      "visit charge",
+      "inspection charge",
+      "visit fee",
+      "inspection fee",
+      "visiting fee",
+      "जांच शुल्क",
+      "विजिट चार्ज",
+      "తనిఖీ ఛార్జీ",
+      "తనిఖీ రుసుము",
+      "విజిట్ ఛార్జీ",
+      "సందర్శన రుసుము",
+      "విజిట్ ఛార్జ్"
+    ],
+    "answer": "The mock inspection visit charge is INR 199. Parts and repair labour are not included.",
+    "translations": {
+      "hi": "नमूना निरीक्षण शुल्क 199 रुपये है। पुर्जे और मरम्मत की मेहनत इसमें शामिल नहीं हैं।",
+      "te": "నమూనా తనిఖీ రుసుము 199 రూపాయలు. విడిభాగాలు, మరమ్మతు పని ఖర్చు ఇందులో ఉండవు."
+    }
+  },
+  {
+    "id": "F03",
+    "question": "How long are appointment windows?",
+    "keywords": [
+      "appointment window",
+      "slot duration",
+      "time window",
+      "समय स्लॉट",
+      "సమయ వ్యవధి",
+      "సమయం ఎంత",
+      "సమయ స్లాట్"
+    ],
+    "answer": "The mock service uses two-hour appointment windows: 09–11, 11–13, 14–16 and 16–18.",
+    "translations": {
+      "hi": "नमूना विज़िट के समय दो घंटे के हैं: सुबह 9 से 11, 11 से 1, दोपहर 2 से 4 और 4 से 6।",
+      "te": "నమూనా సందర్శన సమయాలు రెండు గంటలవి: ఉదయం 9 నుంచి 11, 11 నుంచి 1, మధ్యాహ్నం 2 నుంచి 4, 4 నుంచి 6."
+    }
+  },
+  {
+    "id": "F04",
+    "question": "How can I reschedule?",
+    "keywords": [
+      "how to reschedule",
+      "how can i reschedule",
+      "change appointment",
+      "समय बदल",
+      "సమయం ఎలా మార్చ",
+      "అపాయింట్‌మెంట్ మార్చ"
+    ],
+    "answer": "Choose 3 and provide a preferred available time window. The agent will check availability.",
+    "translations": {
+      "hi": "तीन दबाकर पसंदीदा उपलब्ध समय बताइए। एजेंट उपलब्धता की जाँच करेगा।",
+      "te": "మూడు నొక్కి మీకు అనుకూలమైన సమయం చెప్పండి. అందుబాటును పరిశీలిస్తాము."
+    }
+  },
+  {
+    "id": "F05",
+    "question": "What if I need a part replaced?",
+    "keywords": [
+      "replacement part",
+      "spare part",
+      "parts replacement",
+      "पार्ट",
+      "విడిభాగం",
+      "విడిభాగాలు",
+      "పార్ట్స్"
+    ],
+    "answer": "A technician inspects the appliance first. Replacement parts require a separate quotation.",
+    "translations": {
+      "hi": "तकनीशियन पहले उपकरण की जाँच करता है। नए पुर्जों के लिए अलग कीमत बताई जाएगी।",
+      "te": "టెక్నీషియన్ ముందుగా పరికరాన్ని తనిఖీ చేస్తారు. విడిభాగాలకు ప్రత్యేక ధర ప్రతిపాదన అవసరం."
+    }
+  }
 ]

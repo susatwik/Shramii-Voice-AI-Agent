@@ -1,0 +1,5 @@
+{"input":"సమస్య: ఫ్రిజ్ చల్లబడటం లేదు; ల్యాండ్‌మార్క్: స్కూల్; ఉదయం 9 నుంచి 11 వరకు","output":{"appliance_problem":"ఫ్రిజ్ చల్లబడటం లేదు","address_landmark":"స్కూల్","preferred_slot":"09:00-11:00","language":"te"}}
+{"input":"ఫ్రిజ్ చల్లబడటం లేదు, స్కూల్ దగ్గర, ఉదయం తొమ్మిది నుంచి పదకొండు","output":{"appliance_problem":"ఫ్రిజ్ చల్లబడటం లేదు","address_landmark":"స్కూల్","preferred_slot":"09:00-11:00","language":"te"}}
+{"input":"సమస్య: వాషింగ్ మెషీన్ పనిచేయడం లేదు; ల్యాండ్‌మార్క్: పార్క్; 11:00-13:00","output":{"appliance_problem":"వాషింగ్ మెషీన్ పనిచేయడం లేదు","address_landmark":"పార్క్","preferred_slot":"11:00-13:00","language":"te"}}
+{"input":"సమస్య: ఏసీ నుంచి నీరు కారుతోంది; ల్యాండ్‌మార్క్: బ్యాంకు; మధ్యాహ్నం రెండు నుంచి నాలుగు","output":{"appliance_problem":"ఏసీ నుంచి నీరు కారుతోంది","address_landmark":"బ్యాంకు","preferred_slot":"14:00-16:00","language":"te"}}
+{"input":"మధ్యాహ్నం ఎప్పుడైనా రండి","output":{"appliance_problem":null,"address_landmark":null,"preferred_slot":null,"language":"te"}}

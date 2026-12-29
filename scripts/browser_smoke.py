@@ -7,9 +7,32 @@ with sync_playwright() as p:
     browser=p.chromium.launch(executable_path=os.getenv("CHROMIUM_EXECUTABLE") or None,headless=True,args=["--no-sandbox"])
     page=browser.new_page(viewport={"width":1440,"height":1000})
     errors=[];page.on("pageerror",lambda error:errors.append(str(error)))
+    # Mock only the operating-system voice interface: check selection, not audible quality.
+    page.add_init_script("""window.__spoken=[];const voices=[{name:'Microsoft David',lang:'en-US',voiceURI:'male'},{name:'Microsoft Zira',lang:'en-US',voiceURI:'female'},{name:'Microsoft Shruti Online (Natural)',lang:'te-IN',voiceURI:'telugu'},{name:'Microsoft Mohan',lang:'te-IN',voiceURI:'male-te'}];Object.defineProperty(window,'speechSynthesis',{value:{getVoices:()=>voices,addEventListener:()=>{},cancel:()=>{},speak:u=>window.__spoken.push({voice:u.voice.voiceURI,text:u.text})}});window.SpeechSynthesisUtterance=function(text){this.text=text};""")
     page.goto(base);expect(page.locator("#mVisits")).to_have_text("10",timeout=10000)
+    assert page.locator("[data-key]").count()==12
+    expect(page.locator("#femaleVoice")).to_have_value("female")
+    page.locator("#startCall").click()
+    assert page.evaluate("window.__spoken.at(-1).voice")=="female"
+    page.locator("#language").select_option("te-IN")
+    expect(page.locator("#femaleVoice")).to_have_value("telugu")
+    page.locator("#startCall").click()
+    assert page.evaluate("window.__spoken.at(-1).voice")=="telugu"
+    assert "నమస్కారం" in page.evaluate("window.__spoken.at(-1).text")
+    page.locator("#language").select_option("hi-IN")
+    expect(page.locator("#femaleVoice")).to_be_disabled()
+    before=page.evaluate("window.__spoken.length")
+    page.locator("#startCall").click()
+    assert page.evaluate("window.__spoken.length")==before
+    page.locator("#language").select_option("en-IN")
+    page.locator("#evaluate").click()
+    expect(page.locator("#evaluationSummary")).to_contain_text("10 / 10 cases passed")
+    assert page.locator("#evaluation .tag.pass").count()==10
     page.locator("#voice").uncheck()
-    page.locator("#startCall").click();page.locator("[data-key='7']").click();page.locator("#submit").click()
+    page.locator("#startCall").click();page.locator("[data-key='7']").click()
+    expect(page.locator("#callState")).to_have_text("Try a valid key")
+    expect(page.locator("#chat")).to_contain_text("Please press 1 to confirm")
+    expect(page.locator("#latestJson")).to_contain_text("invalid_key")
     page.locator("#results").get_by_text("V01 · wrong key",exact=True).wait_for(timeout=10000)
     page.locator("#batch").click();expect(page.locator("#callState")).to_have_text("Batch complete",timeout=45000)
     assert page.locator("#mReady").inner_text()=="2"
@@ -22,5 +45,5 @@ with sync_playwright() as p:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.screenshot(path=str(out/"dashboard_mobile.png"),full_page=True)
     assert not errors,errors
-    print(json.dumps({"browser":"Chromium","desktop":True,"mobile":True,"overflow":False,"page_errors":errors,"manual_keypad":True,"automated_batch":True,"faq":True,"ready":2,"human":8,"waitlist":1,"physical_microphone":"not verified"}))
+    print(json.dumps({"browser":"Chromium","desktop":True,"mobile":True,"overflow":False,"page_errors":errors,"manual_keypad":True,"automated_batch":True,"faq":True,"ready":2,"human":8,"waitlist":1,"physical_microphone":"not verified","female_voice_selection_mocked":True,"audible_voice":"not verified","telugu_prompt":True,"dial_keys":12,"isolated_cases_passed":10}))
     browser.close()

@@ -7,6 +7,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pymongo import MongoClient
 from agent import GRAPH,SLOTS
+from responses import REPLIES,response_for
 
 DB=os.getenv("DATABASE_URL","postgresql://repair:repair@localhost:5432/repair")
 MONGO=os.getenv("MONGODB_URL","mongodb://localhost:27017")
@@ -47,9 +48,14 @@ def fill_released(c,day,slot):
     c.execute("UPDATE waiting_list SET allocated_visit_id=%s WHERE customer_id=%s",(vid,row["customer_id"]))
     return {"visit_id":vid,"technician_id":tech["id"],"slot":slot,"reason":"Highest-priority pre-consented waiting customer for released time window."}
 
-def run_call(visit_id,key,text,request_id,no_answer=False):
+def run_call(visit_id,key,text,request_id,no_answer=False,response_language="en",invalid_attempt=1):
     if not request_id or len(request_id)>128: raise ValueError("Valid request ID required")
     normalized={"visit_id":visit_id,"key":str(key),"text":text,"no_answer":bool(no_answer)}
+    if response_language not in REPLIES: raise ValueError("Unsupported language")
+    # Preserve previous default-English request digests.
+    if response_language!="en": normalized["response_language"]=response_language
+    if invalid_attempt not in (1,2,3): raise ValueError("Invalid attempt count")
+    if invalid_attempt!=1: normalized["invalid_attempt"]=invalid_attempt
     digest=hashlib.sha256(json.dumps(normalized,sort_keys=True).encode()).hexdigest()
     # Stage 1: retrieve snapshot and run the potentially slow model outside the DB transaction.
     with conn() as c:
@@ -85,7 +91,9 @@ def run_call(visit_id,key,text,request_id,no_answer=False):
             target=result["details"]["preferred_slot"]
             tech=free(c,v["service_date"],target)
             if not tech:
-                result.update(disposition="human",human=True,reason="Requested slot became full before booking; human review required.")
+                result.update(disposition="human",human=True,reason_code="slot_full",reason="Requested slot became full before booking; human review required.",available_slots=[slot for slot in SLOTS if free(c,v["service_date"],slot)])
+                result["customer_response"]=response_for(result)
+                result["messages"][-1]=result["customer_response"]["text"]
                 disp="human"
             else:
                 c.execute("UPDATE schedule SET technician_id=%s,slot=%s,dispatchable=true WHERE visit_id=%s",(tech["id"],target,visit_id));released=v["slot"]
@@ -99,7 +107,7 @@ def run_call(visit_id,key,text,request_id,no_answer=False):
             c.execute("UPDATE customers SET do_not_call=true WHERE id=%s",(v["customer_id"],))
         c.execute("UPDATE visits SET status=%s WHERE id=%s",(disp,visit_id))
         if released:result["waitlist_allocation"]=fill_released(c,v["service_date"],released)
-        document={"_id":request_id,"visit_id":visit_id,"transcript":[*result.get("messages",[]),text],"extracted_json":result.get("details"),"decision":disp,"reason":result["reason"],"human":result["human"],"model_source":result.get("model_source","local"),"rag":result.get("rag")}
+        document={"_id":request_id,"visit_id":visit_id,"transcript":[*result.get("messages",[]),text],"extracted_json":result.get("details"),"decision":disp,"reason":result["reason"],"human":result["human"],"model_source":result.get("model_source","local"),"rag":result.get("rag"),"customer_response":result.get("customer_response")}
         c.execute("INSERT INTO call_responses(request_id,request_hash,visit_id,call_response,disposition,reason,result) VALUES(%s,%s,%s,%s,%s,%s,%s)",(request_id,digest,visit_id,result["call_response"],disp,result["reason"],Jsonb(result)))
         c.execute("INSERT INTO mongo_outbox(request_id,document) VALUES(%s,%s)",(request_id,Jsonb(document)))
     flush_outbox()

@@ -36,3 +36,31 @@ def test_faq_and_validation(client):
     assert not client.get("/api/faq",params={"q":"cost of replacing motor?"}).json()["found"]
     assert client.post("/api/call",json={"visit_id":"bad","request_id":"x"}).status_code==422
     assert client.post("/api/call",json={"visit_id":"V99","request_id":"x","key":"1"}).status_code==409
+
+
+def test_isolated_evaluation_and_localized_retry(client):
+    report=client.get("/api/evaluate").json()
+    assert report["passed"]==report["total"]==10
+    assert len(client.get("/api/dashboard").json()["calls"])==0
+    assert len(client.get("/api/prompts").json()["te"])>=10
+    base={"visit_id":"V01","response_language":"te","text":""}
+    bad=client.post("/api/call",json={**base,"key":"#","request_id":"invalid"}).json()
+    assert bad["customer_response"]["code"]=="invalid_key" and bad["human"]
+    assert bad["customer_response"]["language"]=="te"
+    payload={**base,"key":"1","request_id":"valid","text":"సమస్య: ఫ్రిజ్ పనిచేయడం లేదు; ల్యాండ్‌మార్క్: స్కూల్; 09:00-11:00"}
+    good=client.post("/api/call",json=payload).json()
+    assert good["disposition"]=="confirmed" and good["details"]["language"]=="te"
+    assert client.post("/api/call",json=payload).json()["replay"]
+    assert client.post("/api/call",json={**payload,"response_language":"hi"}).status_code==409
+    state=client.get("/api/dashboard").json()
+    assert len(state["calls"])==2
+    assert sum(v["dispatchable"] for v in state["visits"])==1
+
+
+def test_third_invalid_attempt_records_final_handoff(client):
+    for attempt,key in enumerate(("7","*","#"),1):
+        r=client.post("/api/call",json={"visit_id":"V01","request_id":f"attempt-{attempt}","key":key,"invalid_attempt":attempt}).json()
+        assert r["customer_response"]["code"]==("invalid_limit" if attempt==3 else "invalid_key")
+        assert r["human"]
+    state=client.get("/api/dashboard").json()
+    assert len(state["calls"])==3 and not any(v["dispatchable"] for v in state["visits"])

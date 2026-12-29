@@ -1,5 +1,6 @@
 """Local-only voice simulator API; explicit DB mode for the assessment demo."""
 import os, json, threading
+from typing import Literal
 from contextlib import asynccontextmanager
 from pathlib import Path
 from datetime import date,timedelta
@@ -8,7 +9,8 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from pydantic import BaseModel,Field
 from agent import GRAPH,SLOTS,PROMPT,retrieve
-from demo import SCENARIOS
+from demo import SCENARIOS,evaluate_cases
+from responses import REPLIES
 
 DB_MODE=os.getenv("SHRAMII_MODE","graph")=="database"
 ROOT=Path(__file__).parent
@@ -20,6 +22,8 @@ class CallInput(BaseModel):
     key:str=Field(default="",max_length=8)
     text:str=Field(default="",max_length=2000)
     no_answer:bool=False
+    response_language:Literal["en","hi","te"]="en"
+    invalid_attempt:int=Field(default=1,ge=1,le=3)
 
 def baseline():
     return [{"id":f"V{i:02}","customer_id":f"C{i:02}","name":f"Mock customer {i}","status":"reserved","do_not_call":False,
@@ -60,6 +64,12 @@ def dashboard():
 
 @app.get("/api/faq")
 def faq(q:str):return retrieve(q)
+
+@app.get("/api/prompts")
+def prompts():return REPLIES
+
+@app.get("/api/evaluate")
+def evaluate():return evaluate_cases()
 
 @app.get("/api/scenarios")
 def scenarios():
@@ -103,7 +113,7 @@ def call(req:CallInput):
     try:
         if DB_MODE:
             from storage import run_call
-            return run_call(req.visit_id,req.key,req.text,req.request_id,req.no_answer)
+            return run_call(req.visit_id,req.key,req.text,req.request_id,req.no_answer,req.response_language,req.invalid_attempt)
         return simulate(req)
     except ValueError as e:raise HTTPException(409,str(e))
     except Exception:raise HTTPException(503,"Call processing unavailable. Retry using the same request ID.")
