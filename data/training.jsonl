@@ -1,0 +1,10 @@
+{"input":"Problem: fridge not cooling; Landmark: school; 09:00-11:00","output":{"appliance_problem":"fridge not cooling","address_landmark":"school","preferred_slot":"09:00-11:00","language":"en"}}
+{"input":"Problem: washer not spinning; Landmark: City Hall; 11:00-13:00","output":{"appliance_problem":"washer not spinning","address_landmark":"City Hall","preferred_slot":"11:00-13:00","language":"en"}}
+{"input":"Problem: AC leaking; Landmark: library; 2 pm to 4 pm","output":{"appliance_problem":"AC leaking","address_landmark":"library","preferred_slot":"14:00-16:00","language":"en"}}
+{"input":"Problem: fridge noisy; Landmark: station; 4 pm to 6 pm","output":{"appliance_problem":"fridge noisy","address_landmark":"station","preferred_slot":"16:00-18:00","language":"en"}}
+{"input":"Come sometime after lunch, maybe","output":{"appliance_problem":null,"address_landmark":null,"preferred_slot":null,"language":"en"}}
+{"input":"समस्या: फ्रिज ठंडा नहीं है; लैंडमार्क: स्कूल; 09:00-11:00","output":{"appliance_problem":"फ्रिज ठंडा नहीं है","address_landmark":"स्कूल","preferred_slot":"09:00-11:00","language":"hi"}}
+{"input":"समस्या: वॉशिंग मशीन बंद है; लैंडमार्क: पार्क; 11:00-13:00","output":{"appliance_problem":"वॉशिंग मशीन बंद है","address_landmark":"पार्क","preferred_slot":"11:00-13:00","language":"hi"}}
+{"input":"समस्या: एसी से पानी निकल रहा है; लैंडमार्क: बैंक; 14:00-16:00","output":{"appliance_problem":"एसी से पानी निकल रहा है","address_landmark":"बैंक","preferred_slot":"14:00-16:00","language":"hi"}}
+{"input":"Problem: fridge kharab; Landmark: school; 16:00-18:00","output":{"appliance_problem":"fridge kharab","address_landmark":"school","preferred_slot":"16:00-18:00","language":"hinglish"}}
+{"input":"समस्या: फ्रिज खराब है; लैंडमार्क: अस्पताल; दोपहर के बाद कभी","output":{"appliance_problem":"फ्रिज खराब है","address_landmark":"अस्पताल","preferred_slot":null,"language":"hi"}}

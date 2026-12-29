@@ -1,0 +1,12 @@
+flowchart TD
+  A[Mock keypad call] --> B[Calling agent: 1/2/3, invalid or no answer]
+  B -->|Confirm or reschedule| C[Detail agent: extract problem, landmark, slot]
+  B -->|Cancel, invalid, no answer| D[Decision agent]
+  C --> E[FAQ retrieval or strict structured extraction]
+  E --> D
+  D -->|Urgent, ambiguous, full, unknown, opt-out| F[Human handoff; do not dispatch]
+  D -->|Confirmed/cancelled/rescheduled| G[PostgreSQL booking transaction]
+  G -->|Released slot| H[Pre-consented priority waitlist]
+  G --> I[Transactional outbox]
+  F --> G
+  I --> J[MongoDB transcript and decision log]

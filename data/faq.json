@@ -1,0 +1,7 @@
+[
+  {"id":"F01","question":"What services do you offer?","keywords":["services","service","repair appliances","सेवा","सर्विस"],"answer":"Our mock service handles refrigerators, washing machines and air conditioners."},
+  {"id":"F02","question":"What is the visit or inspection charge?","keywords":["visit charge","inspection charge","visit fee","inspection fee","visiting fee","जांच शुल्क","विजिट चार्ज"],"answer":"The mock inspection visit charge is INR 199. Parts and repair labour are not included."},
+  {"id":"F03","question":"How long are appointment windows?","keywords":["appointment window","slot duration","time window","समय स्लॉट"],"answer":"The mock service uses two-hour appointment windows: 09–11, 11–13, 14–16 and 16–18."},
+  {"id":"F04","question":"How can I reschedule?","keywords":["how to reschedule","how can i reschedule","change appointment","समय बदल"],"answer":"Choose 3 and provide a preferred available time window. The agent will check availability."},
+  {"id":"F05","question":"What if I need a part replaced?","keywords":["replacement part","spare part","parts replacement","पार्ट"],"answer":"A technician inspects the appliance first. Replacement parts require a separate quotation."}
+]
