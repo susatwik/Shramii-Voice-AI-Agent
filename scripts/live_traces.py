@@ -21,6 +21,8 @@ def main():
     with tracing_context(enabled=True,client=client,project_name=project):
         good=run(base,langsmith_extra={"run_id":good_id})
         assert good["disposition"]=="confirmed"
+        if os.getenv("GROQ_API_KEY"):
+            assert good.get("model_source")=="groq","The successful trace must contain actual model extraction"
         try:run({**base,"text":"Come sometime after lunch, maybe"},langsmith_extra={"run_id":bad_id})
         except ValueError:pass
         else:raise AssertionError("Expected failed synthetic validation")
@@ -29,13 +31,14 @@ def main():
     for name,run_id in [("successful",good_id),("failed",bad_id)]:
         for i in range(10):
             try:
-                recorded=client.read_run(run_id);break
+                recorded=client.read_run(run_id,load_child_runs=True);break
             except Exception:
                 if i==9:raise
                 time.sleep(1)
         assert bool(recorded.error)==(name=="failed"),"Unexpected trace status"
+        assert recorded.child_runs,"Missing child graph trace"
         # Only mock data. Sharing makes the trace accessible to anyone with the link.
-        report[name]={"run_id":str(run_id),"url":client.share_run(run_id),"status":"error" if recorded.error else "success"}
+        report[name]={"run_id":str(run_id),"url":client.share_run(run_id),"status":"error" if recorded.error else "success","child_runs":len(recorded.child_runs)}
     out=Path("output");out.mkdir(exist_ok=True)
     (out/"langsmith_traces.json").write_text(json.dumps(report,indent=2))
     print(json.dumps(report,indent=2))

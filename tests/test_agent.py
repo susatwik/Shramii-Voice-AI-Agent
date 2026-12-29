@@ -41,3 +41,37 @@ def test_training_samples_match_schema():
     for ex in examples:
         expected=Details.model_validate(ex["output"]).model_dump()
         assert local_details(ex["input"]).model_dump()==expected
+
+
+def test_provider_failure_and_invented_details_fall_back(monkeypatch):
+    from langchain_core.runnables import RunnableLambda
+    from agent import Details
+    monkeypatch.setenv("GROQ_API_KEY","mock-key-not-a-real-secret")
+    class Unavailable:
+        def __init__(self,**kwargs):pass
+        def with_structured_output(self,*a,**kw):
+            def fail(_):raise TimeoutError("mock provider timeout")
+            return RunnableLambda(fail)
+    monkeypatch.setattr("agent.ChatGroq",Unavailable)
+    result=run("1","Problem: fridge not cooling; Landmark: school; 09:00-11:00")
+    assert result["disposition"]=="confirmed" and result["model_source"]=="local_provider_failure"
+    class Invents(Unavailable):
+        def with_structured_output(self,*a,**kw):
+            return RunnableLambda(lambda _:Details(appliance_problem="washer destroyed",address_landmark="Grand Hotel",preferred_slot="09:00-11:00"))
+    monkeypatch.setattr("agent.ChatGroq",Invents)
+    result=run("1","09:00-11:00")
+    assert result["human"] and result["model_source"]=="local_provider_failure"
+
+
+def test_provider_cannot_override_exact_slot(monkeypatch):
+    from langchain_core.runnables import RunnableLambda
+    from agent import Details
+    monkeypatch.setenv("GROQ_API_KEY","mock-key-not-a-real-secret")
+    class Model:
+        def __init__(self,**kwargs):pass
+        def with_structured_output(self,*a,**kw):
+            return RunnableLambda(lambda _:Details(appliance_problem="fridge not cooling",address_landmark="school",preferred_slot="16:00-18:00"))
+    monkeypatch.setattr("agent.ChatGroq",Model)
+    result=run("1","Problem: fridge not cooling; Landmark: school; 09:00-11:00")
+    assert result["disposition"]=="confirmed" and result["model_source"]=="groq"
+    assert result["details"]["preferred_slot"]=="09:00-11:00"

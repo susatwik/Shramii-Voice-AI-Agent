@@ -1,5 +1,14 @@
 name: Voice agent verification
-on: [push, pull_request, workflow_dispatch]
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      record_video:
+        description: 'Record a fresh walkthrough (only when explicitly requested)'
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -28,7 +37,7 @@ jobs:
           if command -v google-chrome >/dev/null; then
             echo "CHROMIUM_EXECUTABLE=$(command -v google-chrome)" >> "$GITHUB_ENV"
             google-chrome --version
-            python -m playwright install ffmpeg
+            if [ '${{ github.event_name == 'workflow_dispatch' && inputs.record_video }}' = 'true' ]; then python -m playwright install ffmpeg; fi
           else
             python -m playwright install chromium
           fi
@@ -44,7 +53,7 @@ jobs:
           mkdir -p output
           python -m scripts.verify_databases | tee output/database_verification.txt
       - name: Record real database-backed walkthrough
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: github.event_name == 'workflow_dispatch' && inputs.record_video && github.ref == 'refs/heads/main'
         timeout-minutes: 5
         run: |
           python -m scripts.reset_demo --confirm-synthetic
@@ -53,10 +62,11 @@ jobs:
         if: github.event_name != 'pull_request'
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: python -m scripts.live_groq
+        run: python -m scripts.live_groq --db
       - name: LangSmith traces if configured
         if: github.event_name != 'pull_request'
         env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           LANGSMITH_API_KEY: ${{ secrets.LANGSMITH_API_KEY }}
           LANGSMITH_TRACING: 'true'
           LANGSMITH_PROJECT: shramii-voice-agent

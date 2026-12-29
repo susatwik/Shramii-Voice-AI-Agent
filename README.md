@@ -29,16 +29,51 @@ PostgreSQL is authoritative for customers, technicians, waiting list, visits, re
 
 Unconfirmed, urgent, ambiguous and opt-out visits remain non-dispatchable until human review; only explicit cancellations or successful reschedules release slots. Waiting list customers are synthetic, pre-consented for exact windows. No live telephony, no real personal data or real payment.
 
-See `schema.sql` and `storage.py` for query and persistence. Full DB execution and live LangSmith trace sharing remain to be verified on a machine with the dependencies/services/credentials.
+See [schema.sql](schema.sql) for the tables, [storage.py](storage.py) for the transactions, [flow.mmd](docs/flow.mmd) for the agent flow and [INTEGRATION.md](docs/INTEGRATION.md) for the one-page platform integration design.
+
+**Tomorrow's schedule (PostgreSQL):**
+
+```sql
+SELECT s.technician_id, s.slot, s.visit_id, v.status, s.dispatchable
+FROM schedule s JOIN visits v ON v.id = s.visit_id
+WHERE s.service_date = CURRENT_DATE + 1
+ORDER BY s.technician_id, s.slot;
+```
+
+**Human escalation records (MongoDB / mongosh):**
+
+```javascript
+db.getSiblingDB("repair").transcripts.find(
+  { human: true },
+  { visit_id: 1, decision: 1, reason: 1 }
+)
+```
 
 ## Free voice dashboard
 
 Run `python -m uvicorn api:app --host 127.0.0.1 --port 8000` for the graph-only preview. Open http://127.0.0.1:8000. For a durable database-backed session, start Docker Compose then set `SHRAMII_MODE=database` before running the same command. The dashboard supports an interactive simulated call, keypad (1, 2, 3, invalid key, no answer), English/Hindi polite prompts via browser speech synthesis, editable voice transcription where supported, an automated ten-call batch, technician schedule, waiting-list allocation, and human handoff. No real phone calls are made. Physical microphones, installed speech voices and network-based browser speech recognition vary by device; typing always works.
 
-On a fresh database, the standard ten-call scenario should produce eight handoffs, two dispatchable visits (one waitlist allocation), ten call records and ten MongoDB documents, with no duplicate technician slots. The actual verification script is `python -m scripts.verify_databases` after the batch.
+On a fresh database, the standard ten-call scenario produces eight handoffs, two dispatchable visits (one waitlist allocation), ten call records and ten MongoDB documents, with no duplicate technician slots. The verification script is `python -m scripts.verify_databases` after the batch.
+
+## Assignment case results
+
+The [initial full CI run](https://github.com/susatwik/Shramii-Voice-AI-Agent/actions/runs/52533647569) passed all 17 tests, including the real database and desktop/mobile browser checks. The case results below come from the tested synthetic batch.
+
+| Case | Observed disposition | Reason |
+|---|---|---|
+| 7 pressed | Human | No valid confirmation; hold reservation |
+| No answer | Human | No explicit confirmation; hold reservation |
+| Confirms then says not home | Human | Contradictory answer |
+| Sometime after lunch | Human | Exact time missing |
+| Requests full slot | Human | Original reservation retained |
+| Burning smell | Urgent | Safety escalation; no dispatch authorized |
+| Unknown repair price | Human | No grounded FAQ answer |
+| Do not call again | Opt-out | Record preference; prevent further calls |
+
+Two additional cases verify explicit cancellation with waiting-list allocation and valid confirmation. The [10 JSONL examples](data/training.jsonl) are checked against the structured extraction schema. Real phone calls and physical microphone functionality are not required by the assignment and have not been tested.
 
 ## CI and LangSmith
 
 GitHub Actions starts disposable PostgreSQL and MongoDB containers, runs the full test suite, executes Chromium against the database-backed dashboard, and verifies persisted data. Local graph-only tests skip the three database-only tests unless RUN_DB_TESTS=1. Do not run those tests against any database containing real data: the fixtures truncate the mock tables.
 
-To enable real provider verification, add fresh `GROQ_API_KEY` and `LANGSMITH_API_KEY` as GitHub Actions repository secrets. The workflow omits live verification when absent rather than reporting fabricated success. With LangSmith configured, `python -m scripts.live_traces` uploads and verifies a successful graph run plus a deliberately failed synthetic validation trace. It creates shareable links containing mock data only; never use real customer details in this script.
+To enable real provider verification, add fresh `GROQ_API_KEY` and `LANGSMITH_API_KEY` as GitHub Actions repository secrets. The workflow omits live verification when absent rather than reporting fabricated success. With LangSmith configured, `python -m scripts.live_traces` uploads and verifies a successful graph run plus a deliberately failed synthetic validation trace. It creates shareable links containing mock data only; never use real customer details in this script. The live Groq check exercises two authenticated confirmations in English and Hindi and verifies the resulting PostgreSQL and MongoDB records. The deterministic regression and browser checks use no provider credentials. Record a new walkthrough only by manually dispatching the workflow with the `record_video` input enabled.
