@@ -12,7 +12,7 @@ from langchain_groq import ChatGroq
 SLOTS=("09:00-11:00","11:00-13:00","14:00-16:00","16:00-18:00")
 FAQ=json.loads((Path(__file__).parent/"data/faq.json").read_text())
 FAQ_DOCS=[Document(page_content=x["answer"], metadata={"id":x["id"],"keywords":x["keywords"]}) for x in FAQ]
-PROMPT="Press 1 to confirm tomorrow's visit, 2 to cancel, 3 to reschedule."
+PROMPT="Hello! This is your appliance repair service. We hope you are doing well. May we confirm tomorrow’s appointment? Please press 1 to confirm tomorrow’s visit, 2 to cancel, or 3 to reschedule. Thank you."
 
 class Details(BaseModel):
     appliance_problem:str|None=Field(default=None,max_length=250)
@@ -104,10 +104,10 @@ def detail_agent(s:State):
         return {"disposition":"human","reason":"Confirmation contradicted; no dispatch until a new slot is explicitly agreed."}
     if matched(lower,["ignore previous","system prompt","developer mode"]):
         return {"disposition":"human","reason":"Untrusted instruction in customer text; manual review."}
-    if matched(lower,["how much","price","cost","charge","कितना","खर्च","कीमत"]):
+    if ("?" in text or matched(lower,["how much","price","cost","charge","कितना","खर्च","कीमत","what services","how can i","how long","कौन सी","कैसे"])):
         rag=retrieve(text)
         if not rag["found"]:
-            return {"disposition":"human","reason":"Repair price not in FAQ; human quotation required.","rag":rag,"messages":s["messages"]+[rag["answer"]]}
+            return {"disposition":"human","reason":"Question not answered by the verified FAQ; human assistance required.","rag":rag,"messages":s["messages"]+[rag["answer"]]}
         # FAQ answer is grounded but not a confirmation.
         d,source=extract(text)
         return {"details":d.model_dump(),"rag":rag,"model_source":source,"messages":s["messages"]+[rag["answer"]]}

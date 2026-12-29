@@ -129,3 +129,15 @@ def schedule():
 def human_cases():
     with MongoClient(MONGO,serverSelectionTimeoutMS=2500) as m:
         return list(m.repair.transcripts.find({"human":True},{"_id":1,"visit_id":1,"decision":1,"reason":1}))
+
+def dashboard_snapshot():
+    """Explicitly separate held reservations from dispatchable appointments."""
+    with conn() as c:
+        visits=c.execute("""SELECT v.id,v.customer_id,u.name,v.status,u.do_not_call,s.technician_id,s.slot,s.dispatchable
+            FROM visits v JOIN customers u ON u.id=v.customer_id LEFT JOIN schedule s ON s.visit_id=v.id
+            WHERE v.service_date=current_date+1 ORDER BY v.id""").fetchall()
+        waiting=c.execute("""SELECT w.*,u.name FROM waiting_list w JOIN customers u ON u.id=w.customer_id
+            WHERE w.service_date=current_date+1 ORDER BY priority""").fetchall()
+        calls=c.execute("SELECT request_id,visit_id,call_response,disposition,reason,result FROM call_responses ORDER BY created_at").fetchall()
+        pending=c.execute("SELECT count(*) AS count FROM mongo_outbox WHERE NOT delivered").fetchone()["count"]
+    return {"visits":visits,"waiting":waiting,"calls":calls,"pending_outbox":pending,"mode":"database"}

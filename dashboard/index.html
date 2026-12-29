@@ -1,0 +1,23 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shramii · Repair Voice Agent</title><link rel="stylesheet" href="/static/style.css"></head><body>
+<header><div class="brand"><span class="logo">S</span><div><strong>Shramii</strong><small>Voice AI agent · Repair operations</small></div></div><span class="status" id="status">Connecting…</span></header>
+<main>
+<div class="hero"><div><div class="eyebrow">APPOINTMENT CONFIRMATION</div><h1>Tomorrow’s repair visits</h1><p>Confirm customer availability, collect service details, and assign technicians safely.</p></div><button class="primary" id="batch">▶ Run 10 mock calls</button></div>
+<p class="notice"><strong>Simulation only.</strong> No real phone numbers, live calls, payments or customer data. Browser voice is optional; typed responses always work.</p>
+<section class="metrics"><article><small>Visits booked</small><strong id="mVisits">—</strong></article><article><small>Ready to dispatch</small><strong id="mReady">—</strong></article><article><small>Human review</small><strong id="mHuman">—</strong></article><article><small>Waitlist allocated</small><strong id="mWaiting">—</strong></article></section>
+<div class="columns">
+<section class="panel callpanel"><div class="panelhead"><div><h2>Calling agent</h2><p>Simulate an incoming response for a mock customer.</p></div><span class="pill" id="callState">Ready</span></div>
+<label for="visit">Customer visit</label><select id="visit"></select><div class="controls"><label for="language">Voice language</label><select id="language"><option value="en-IN">English (India)</option><option value="hi-IN">Hindi (India)</option></select><label class="toggle"><input type="checkbox" id="voice" checked> Read prompts aloud</label></div>
+<button class="secondary" id="startCall">☎ Start simulated call</button>
+<div id="chat" class="chat" aria-live="polite"><div class="bubble agent">Hello! Please select a customer and start a simulated call.</div></div>
+<div class="keypad"><button data-key="1"><b>1</b><span>Confirm</span></button><button data-key="2"><b>2</b><span>Cancel</span></button><button data-key="3"><b>3</b><span>Reschedule</span></button><button data-key="7"><b>7</b><span>Invalid key</span></button><button id="noAnswer"><b>—</b><span>No answer</span></button></div>
+<label for="detail">Customer reply / transcript</label><textarea id="detail" placeholder="Problem: fridge not cooling; Landmark: school; 09:00-11:00"></textarea>
+<div class="buttonrow"><button class="secondary" id="mic">🎙 Speak</button><button class="primary" id="submit">Send response</button></div><div id="voiceStatus" class="muted" aria-live="polite"></div>
+</section>
+<section class="panel"><div class="panelhead"><div><h2>Technician schedule</h2><p>Only dispatchable bookings are ready for technicians.</p></div></div><div id="schedule" class="schedule"></div><div class="legend"><span class="dot ready"></span> Ready <span class="dot hold"></span> Held for review <span class="dot free"></span> Free</div>
+<h2 class="subheading">Waiting list</h2><div id="waitlist"></div>
+</section>
+</div>
+<section class="panel"><div class="panelhead"><div><h2>Call outcomes &amp; human handoff</h2><p>Trace keypad response, extracted JSON, grounded decisions and the reason.</p></div><button class="secondary" id="refresh">Refresh</button></div><div id="results"></div></section>
+<section class="panel"><h2>FAQ lookup</h2><p>Only the authored mock FAQ is used for prices and service answers.</p><div class="buttonrow"><input id="faq" placeholder="How much is the inspection charge?"><button class="secondary" id="ask">Ask</button></div><p id="faqAnswer" aria-live="polite"></p></section>
+</main><footer>Independent assessment prototype · LangGraph · LangChain · PostgreSQL · MongoDB</footer>
+<script src="/static/app.js"></script></body></html>
