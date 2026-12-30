@@ -6,11 +6,12 @@ from pathlib import Path
 from datetime import date,timedelta
 from fastapi import FastAPI,HTTPException
 from fastapi.staticfiles import StaticFiles
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse,Response
 from pydantic import BaseModel,Field
 from agent import GRAPH,SLOTS,PROMPT,retrieve
 from demo import SCENARIOS,evaluate_cases
 from responses import REPLIES
+from voice import approved_text,synthesize
 
 DB_MODE=os.getenv("SHRAMII_MODE","graph")=="database"
 ROOT=Path(__file__).parent
@@ -67,6 +68,20 @@ def faq(q:str):return retrieve(q)
 
 @app.get("/api/prompts")
 def prompts():return REPLIES
+
+class VoiceInput(BaseModel):
+    language:Literal["hi","te"]
+    text:str=Field(min_length=1,max_length=1800)
+
+@app.post("/api/voice")
+async def voice(req:VoiceInput):
+    if not approved_text(req.language,req.text):
+        raise HTTPException(422,"Only predefined assistant prompts may be spoken")
+    try:
+        audio=await synthesize(req.language,req.text)
+    except Exception:
+        raise HTTPException(503,"Online female voice unavailable. Check internet access and retry.")
+    return Response(content=audio,media_type="audio/mpeg",headers={"Cache-Control":"private, max-age=3600"})
 
 @app.get("/api/evaluate")
 def evaluate():return evaluate_cases()

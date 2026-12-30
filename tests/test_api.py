@@ -64,3 +64,27 @@ def test_third_invalid_attempt_records_final_handoff(client):
         assert r["human"]
     state=client.get("/api/dashboard").json()
     assert len(state["calls"])==3 and not any(v["dispatchable"] for v in state["visits"])
+
+
+@pytest.mark.parametrize("language,voice", [("hi","hi-IN-SwaraNeural"),("te","te-IN-ShrutiNeural")])
+def test_online_female_voice(client,monkeypatch,language,voice):
+    from voice import VOICES, approved_text
+    assert VOICES[language]==voice
+    text=api.REPLIES[language]["intro"]
+    seen=[]
+    async def fake(lang,prompt):
+        seen.append((lang,prompt))
+        return b"ID3-test-audio"
+    monkeypatch.setattr(api,"synthesize",fake)
+    response=client.post("/api/voice",json={"language":language,"text":text})
+    assert response.status_code==200
+    assert response.headers["content-type"]=="audio/mpeg"
+    assert response.content==b"ID3-test-audio"
+    assert seen==[(language,text)]
+    assert approved_text(language,api.REPLIES[language]["slot_full"]+" [14:00-16:00 · 16:00-18:00]")
+    assert client.post("/api/voice",json={"language":language,"text":"Private customer transcript"}).status_code==422
+    assert len(seen)==1
+    async def unavailable(*args):raise TimeoutError
+    monkeypatch.setattr(api,"synthesize",unavailable)
+    assert client.post("/api/voice",json={"language":language,"text":text}).status_code==503
+    assert client.post("/api/voice",json={"language":"en","text":text}).status_code==422

@@ -14,26 +14,54 @@ function femaleVoices(){
   return speechSynthesis.getVoices().filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===lang() && !/\bmale\b/i.test(v.name) && femaleNames.test(v.name))
     .sort((a,b)=>Number(b.lang.toLowerCase()===$("language").value.toLowerCase())-Number(a.lang.toLowerCase()===$("language").value.toLowerCase())||Number(/neural|natural|online/i.test(b.name))-Number(/neural|natural|online/i.test(a.name)));
 }
+const onlineVoices={hi:"Swara · Hindi (online female)",te:"Shruti · Telugu (online female)"};
+let onlineAudio=null,onlineUrl=null,onlineController=null;
+function onlineSelected(){return $("femaleVoice").value==="online-"+lang()&&!!onlineVoices[lang()]}
 function updateVoices(){
   const select=$("femaleVoice"),prev=select.value,voices=femaleVoices();select.replaceChildren();
-  if(!voices.length){const option=make("option","No supported female voice");option.value="";select.append(option);select.disabled=true;safe($("voiceStatus"),"No recognized female "+$("language").selectedOptions[0].textContent+" voice is available. Install a supported system voice or open in Edge; text still works. A male voice will not be used.");return}
-  select.disabled=false;for(const v of voices){const option=make("option",v.name);option.value=v.voiceURI;select.append(option)}
-  if(voices.some(v=>v.voiceURI===prev))select.value=prev;
-  safe($("voiceStatus"),"Female voice: "+select.selectedOptions[0].textContent);
+  for(const v of voices){const option=make("option",v.name);option.value=v.voiceURI;select.append(option)}
+  if(onlineVoices[lang()]){const option=make("option",onlineVoices[lang()]);option.value="online-"+lang();select.append(option)}
+  if(!select.options.length){const option=make("option","No supported female voice");option.value="";select.append(option);select.disabled=true;safe($("voiceStatus"),"No recognized female "+$("language").selectedOptions[0].textContent+" voice is available. Install a supported system voice or open in Edge; text still works. A male voice will not be used.");return}
+  select.disabled=false;if([...select.options].some(o=>o.value===prev))select.value=prev;
+  safe($("voiceStatus"),"Female voice: "+select.selectedOptions[0].textContent+(onlineSelected()?" · Internet required":""));
 }
-function stopSpeaking(){voiceGeneration++;if("speechSynthesis" in window)speechSynthesis.cancel()}
+function releaseOnline(){
+  if(onlineController){onlineController.abort();onlineController=null}
+  if(onlineAudio){onlineAudio.pause();onlineAudio=null}
+  if(onlineUrl){URL.revokeObjectURL(onlineUrl);onlineUrl=null}
+}
+function stopSpeaking(){voiceGeneration++;if("speechSynthesis" in window)speechSynthesis.cancel();releaseOnline()}
+async function speakOnline(text,language,generation){
+  const name=onlineVoices[language],controller=new AbortController();onlineController=controller;
+  safe($("voiceStatus"),"Preparing female voice · "+name);
+  try{
+    const r=await fetch("/api/voice",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({language,text}),signal:controller.signal});
+    if(!r.ok)throw new Error("Voice unavailable");
+    const blob=await r.blob();
+    if(generation!==voiceGeneration)return;
+    onlineController=null;onlineUrl=URL.createObjectURL(blob);const audio=new Audio(onlineUrl);onlineAudio=audio;
+    audio.onended=()=>{if(generation===voiceGeneration){releaseOnline();safe($("voiceStatus"),"Female voice: "+name)}};
+    audio.onerror=()=>{if(generation===voiceGeneration){releaseOnline();safe($("voiceStatus"),"Female audio could not play. Try Replay last prompt.")}};
+    await audio.play();
+    if(generation===voiceGeneration&&onlineAudio===audio)safe($("voiceStatus"),"Speaking · "+name);
+  }catch(e){if(generation===voiceGeneration){releaseOnline();safe($("voiceStatus"),"Online voice unavailable or playback blocked. Check internet access and try Replay last prompt.")}}
+}
 function speak(text){
   if(!text)return;
   lastPrompt={text,language:lang()};
   if(!$("voice").checked)return;
+  if(onlineSelected()){stopSpeaking();speakOnline(text,lang(),voiceGeneration);return}
   if(!("speechSynthesis" in window)){safe($("voiceStatus"),"Voice playback unavailable; text remains available.");return}
   const selected=femaleVoices().find(v=>v.voiceURI===$("femaleVoice").value);
-  if(!selected){updateVoices();return}
+  if(!selected){updateVoices();if(onlineSelected()){stopSpeaking();speakOnline(text,lang(),voiceGeneration)}return}
   stopSpeaking();const generation=voiceGeneration;
   const u=new SpeechSynthesisUtterance(text);u.voice=selected;u.lang=selected.lang;u.rate=.91;u.pitch=1;
   u.onstart=()=>{if(generation===voiceGeneration)safe($("voiceStatus"),"Speaking · "+selected.name)};
   u.onend=()=>{if(generation===voiceGeneration)safe($("voiceStatus"),"Female voice: "+selected.name)};
-  u.onerror=e=>{if(generation===voiceGeneration && !["canceled","interrupted"].includes(e.error))safe($("voiceStatus"),"Female voice playback failed ("+e.error+"). Text is available; try Replay.")};
+  u.onerror=e=>{if(generation===voiceGeneration && !["canceled","interrupted"].includes(e.error)){
+    if(onlineVoices[lang()]){$("femaleVoice").value="online-"+lang();stopSpeaking();speakOnline(text,lang(),voiceGeneration)}
+    else safe($("voiceStatus"),"Female voice playback failed ("+e.error+"). Text is available; try Replay.")
+  }};
   speechSynthesis.speak(u);
 }
 async function api(path,opts={}){const r=await fetch(path,opts);const data=await r.json();if(!r.ok)throw new Error(typeof data.detail==="string"?data.detail:"Request failed");return data}

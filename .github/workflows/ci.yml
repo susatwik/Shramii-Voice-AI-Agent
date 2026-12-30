@@ -35,6 +35,30 @@ jobs:
           mkdir -p output
           set -o pipefail
           python -m pytest -q | tee output/test_results.txt
+      - name: Verify live Hindi and Telugu female voices
+        if: github.event_name == 'push' && contains(github.event.head_commit.message, '[verify voice]')
+        continue-on-error: true
+        timeout-minutes: 2
+        run: |
+          set -o pipefail
+          python - <<'PYVOICE' | tee output/online_voice_verification.txt
+          import asyncio
+          from voice import VOICES, synthesize
+          from responses import REPLIES
+          async def probe():
+              failed = False
+              for language, name in VOICES.items():
+                  try:
+                      data = await synthesize(language, REPLIES[language]["intro"])
+                      assert len(data) > 1000 and (data[:3] == b"ID3" or data[0] == 255)
+                      print(f"{name}: PASS ({len(data)} MP3 bytes)")
+                  except Exception as exc:
+                      failed = True
+                      print(f"{name}: FAIL ({type(exc).__name__})")
+              if failed:
+                  raise SystemExit(1)
+          asyncio.run(probe())
+          PYVOICE
       - name: Prepare Chromium
         timeout-minutes: 4
         run: |
